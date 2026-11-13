@@ -173,6 +173,14 @@ cp .env.example .env   # fill in locally; never commit
 .venv/bin/pytest
 ```
 
+While editing documents or scripts, skip the tests that start local Spark (`spark` marker, added
+by `tests/conftest.py`); a `-m` on the command line replaces the default one, so repeat its
+exclusions. CI and the default run keep every Spark test:
+
+```bash
+.venv/bin/pytest -m "not spark and not integration and not local_data"
+```
+
 Generate the sample (needs the Kaggle raw files in `data/raw`, which git ignores):
 
 ```bash

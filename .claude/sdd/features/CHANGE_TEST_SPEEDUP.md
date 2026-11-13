@@ -30,7 +30,7 @@ Measured on 2026-11-13 on `change/venv-commands-closure` (same tests as `main` 9
    and retries for `retry_timeout_seconds` (60 s) before it logs "Failed to automatically resolve
    config from host metadata" and falls back to the explicit values. The unit test needs the
    network and waits a minute on every run, in CI too.
-2. 206 tests (in the files that use the `spark` fixture) start local Spark; they hold most of the
+2. 130 of the 922 default tests use the `spark` fixture and start local Spark; they hold most of the
    remaining time (the next slowest tests take 5 to 16 s each, Spark start-up about 10 s). There is
    no way to run only the tests that do not need Spark while editing documents or scripts.
 
@@ -57,9 +57,14 @@ Every criterion must hold for the files the PR changes. Result: `Yes` (E8 may al
 ## Scope
 
 **In scope:**
-- `test_ac73_client_limits_are_accepted_by_the_sdk_config`: replace the SDK's host-metadata probe
-  with a no-op through `monkeypatch.setattr` (default `raising=True`, so a renamed hook fails the
-  test instead of silently reaching the network again). The two assertions stay as they are.
+- An autouse fixture in `tests/conftest.py` replaces the SDK's host-metadata probe
+  (`Config._resolve_host_metadata`) with a no-op through `monkeypatch.setattr(..., raising=True)`
+  for every test without the `integration` marker, so a renamed hook fails loudly instead of
+  silently reaching the network again. Integration tests keep the SDK's own behaviour.
+  `tests/test_pipeline_guard.py` is not edited: INGESTION_GUARD AC-92
+  (`test_ac92_shipped_guard_tests_are_byte_identical_to_v030`) pins it byte for byte to v0.3.0.
+- The helpers live in `tests/support/spark_marker.py`, so the unit test imports them without
+  importing a `conftest` module (`tests/integration/` has its own).
 - A `spark` marker, registered in `[tool.pytest.ini_options]` of `pyproject.toml`, added by a
   `pytest_collection_modifyitems` hook in `tests/conftest.py` to every test whose fixture closure
   holds the `spark` fixture. No test file is edited for it, and new Spark tests are marked on
@@ -84,10 +89,10 @@ Every criterion must hold for the files the PR changes. Result: `Yes` (E8 may al
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC-210 | `test_ac73_client_limits_are_accepted_by_the_sdk_config` with the host-metadata probe patched | The test runs alone (`pytest --durations=0`) | It passes in under 5 s (69.98 s before) and still asserts `retry_timeout_seconds == 60` and `http_timeout_seconds == 30`; the patch names `Config._resolve_host_metadata` with `raising=True` |
+| AC-210 | A unit test (no `integration` marker) and the autouse fixture of `tests/conftest.py` | The test builds `Config(host="https://example.invalid", ...)`, and the unchanged `test_ac73_client_limits_are_accepted_by_the_sdk_config` runs in the full suite | The probe is the no-op and `Config()` returns at once; the AC-73 test passes in under 5 s (69.98 s before) with its file byte-identical to v0.3.0 (INGESTION_GUARD AC-92 passes); the patch names `Config._resolve_host_metadata` with `raising=True` |
 | AC-211 | The collection hook in `tests/conftest.py` and fake items, one whose fixture names hold `spark` and one without | The hook runs | The first gets the `spark` marker, the second none; the marker is registered in `pyproject.toml` with a description |
 | AC-212 | The repository | `pytest --collect-only -q -m "spark and not integration and not local_data"` and the same with `not spark` | The two selections are disjoint and together equal the default selection; every selected `spark` test uses the `spark` fixture and no `not spark` test does |
-| AC-213 | The changed files | The full `pytest`, the fast command, `ruff check . && ruff format --check .`, `.venv/bin/python scripts/check_specs.py` and `git diff -U0 origin/main...HEAD -- tests/test_pipeline_guard.py` | 0 failures and 0 errors; the full run keeps 919 + new passed tests; the fast command runs no Spark test and its time is recorded; the AC-73 diff adds the patch only |
+| AC-213 | The changed files | The full `pytest`, the fast command, `ruff check . && ruff format --check .`, `.venv/bin/python scripts/check_specs.py` and `git diff --stat origin/main...HEAD -- tests/test_pipeline_guard.py` | 0 failures and 0 errors; the full run keeps the 919 passed tests plus the new ones; the fast command runs no Spark test and its time is recorded; `tests/test_pipeline_guard.py` is unchanged (empty diff) |
 
 ---
 
@@ -95,7 +100,7 @@ Every criterion must hold for the files the PR changes. Result: `Yes` (E8 may al
 
 | AC | Test type | Test location | How it proves the criterion |
 |---|---|---|---|
-| AC-210 | Unit + Command | `tests/test_pipeline_guard.py::test_ac73_client_limits_are_accepted_by_the_sdk_config`; `pytest --durations=0` on it | The test passes; the duration line is pasted in Evidence |
+| AC-210 | Unit + Command | `tests/test_spark_marker.py::test_ac210_unit_tests_do_not_reach_the_sdk_host_probe`; the AC-73 duration from the full run with `--durations=0` | The probe is the no-op and `Config()` builds; the AC-73 duration line is pasted in Evidence |
 | AC-211 | Unit | `tests/test_spark_marker.py::test_ac211_hook_marks_tests_that_use_the_spark_fixture` | Calls the hook with two fake items and reads their markers; reads `pyproject.toml` with `tomllib` |
 | AC-212 | Command | `pytest --collect-only -q` with the three selections, compared by a short script in Evidence | Counts and set relations pasted in Evidence; no subprocess test is added (the suite already spends about 25 s on them) |
 | AC-213 | Command | `pytest -q -rs`; the fast command with `--durations=5`; `ruff`; `check_specs.py`; `git diff -U0` | Summaries pasted in Evidence |
@@ -106,10 +111,10 @@ Every criterion must hold for the files the PR changes. Result: `Yes` (E8 may al
 
 | # | File | Action | Purpose |
 |---|---|---|---|
-| 1 | `tests/test_pipeline_guard.py` | Modify | AC-73 test: patch the host-metadata probe |
-| 2 | `tests/conftest.py` | Modify | Collection hook that adds the `spark` marker |
+| 1 | `tests/support/spark_marker.py` | Create | `mark_spark_tests` and `disable_sdk_host_probe` |
+| 2 | `tests/conftest.py` | Modify | Collection hook that adds the `spark` marker; unit-only autouse fixture that disables the SDK probe |
 | 3 | `pyproject.toml` | Modify | Register the `spark` marker (pytest settings only, not `dependencies`) |
-| 4 | `tests/test_spark_marker.py` | Create | AC-211 |
+| 4 | `tests/test_spark_marker.py` | Create | AC-210, AC-211 |
 | 5 | `CLAUDE.md` | Modify | One line in the Commands block: the fast command |
 | 6 | `README.md` | Modify | The fast command under "Getting started" |
 | 7 | `.claude/sdd/features/CHANGE_TEST_SPEEDUP.md` | Create | This document; moved to `archive/TEST_SPEEDUP/` when `Complete` |
@@ -138,7 +143,7 @@ the final head and its output goes in the PR description.
 
 | ID | Issue | Severity | Follow-up |
 |---|---|---|---|
-| I-01 | The patch uses a private SDK method (`Config._resolve_host_metadata`). An SDK upgrade that renames it makes the AC-73 test fail with `AttributeError`, which is the intended loud failure, but the test then needs a new patch point | Low | Accepted: `raising=True` makes the break visible; no action planned |
+| I-01 | The patch uses a private SDK method (`Config._resolve_host_metadata`). An SDK upgrade that renames it makes every unit test fail at setup with `AttributeError`, which is the intended loud failure; `tests/support/spark_marker.py` then needs the new name | Low | Accepted: `raising=True` makes the break visible; no action planned |
 
 ---
 
