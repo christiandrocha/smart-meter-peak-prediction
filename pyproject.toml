@@ -50,6 +50,7 @@ pythonpath = ["src", "scripts"]
 markers = [
     "integration: needs a live environment (cloud workspace, broker); skipped in CI",
     "local_data: needs the Kaggle raw files in data/raw; skipped in CI",
+    "spark: uses the local Spark session (added by tests/conftest.py); runs by default and in CI",
 ]
 addopts = "-m 'not integration and not local_data'"
 

@@ -48,6 +48,7 @@ This project follows Spec-Driven Development. Read `.claude/sdd/README.md`.
 ```bash
 .venv/bin/ruff check . && .venv/bin/ruff format --check .   # lint
 .venv/bin/pytest                                            # tests
+.venv/bin/pytest -m "not spark and not integration and not local_data"   # fast: no local Spark
 .venv/bin/python scripts/check_specs.py                     # SDD gates, AC traceability, ADRs, data contracts
 .venv/bin/python scripts/profile_data.py <files> --key ... --time ... --grid 30min \
     --out docs/profiling/<dataset>.md   # F-NN findings for BRAINSTORM
