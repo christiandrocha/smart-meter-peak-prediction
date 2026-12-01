@@ -151,8 +151,8 @@ again on the final head and its output goes in the PR description.
 
 | ID | Issue | Severity | Follow-up |
 |---|---|---|---|
-| I-01 | Follow-up files are not checked by any gate: a file can miss a section or keep `Open` after the work is done, and nothing warns | Low | Open: accepted by the decision of 2026-11-06 (option a); a check would need a full cycle because it changes `check_specs.py` |
-| I-02 | The source row and the follow-up file can disagree (one `Closed`, the other `Open`), because the Closure step is a process rule | Low | Open: the template asks for both updates in the same PR |
+| I-01 | Follow-up files are not checked by any gate: a file can miss a section or keep `Open` after the work is done, and nothing warns | Low | Moved to `BACKLOG.md` 2026-12-01 (ADR 0015); was: Open: accepted by the decision of 2026-11-06 (option a); a check would need a full cycle because it changes `check_specs.py` |
+| I-02 | The source row and the follow-up file can disagree (one `Closed`, the other `Open`), because the Closure step is a process rule | Low | Moved to `BACKLOG.md` 2026-12-01 (ADR 0015); was: Open: the template asks for both updates in the same PR |
 
 ---
 
