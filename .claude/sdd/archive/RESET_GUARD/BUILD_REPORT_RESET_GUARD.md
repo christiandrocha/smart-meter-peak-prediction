@@ -67,7 +67,7 @@ Not modified: `tests/test_pipeline_guard.py`, `tests/test_ingestion_guard.py`, `
 | AC-194 | Pass | `test_ac194_dry_run_checks_the_jobs_and_sends_only_select` |
 | AC-195 | Pass | `test_ac195_no_option_or_variable_skips_the_idle_check` |
 | AC-196 | Pass | `test_ac196_a_failed_drop_stops_and_exits_1` |
-| AC-197 | Pass | `test_reset_guard_library.py::test_ac197_*` (assert counts, modes byte-equal v0.7.3, read-call sets, reader parity over 19 cases, reset imports guard, bundle files); shipped AC-92 tests, `test_pipeline_guard.py`, `test_peak_reset_script.py`, and the three re-pinned tests green |
+| AC-197 | Pass | `test_reset_guard_library.py::test_ac197_*` (assert counts, modes byte-equal v0.7.3, read-call sets, reader parity over 19 cases, reset imports guard, bundle files); shipped AC-92 tests, `test_pipeline_guard.py`, `test_peak_reset_script.py`, and the three re-pinned tests green Retired 2026-12-01 (ADR 0015, PR-scope checks expire): `test_ac197_shipped_guard_and_reset_tests_are_kept_with_their_asserts`, `test_ac197_bundle_files_equal_v073` and the DA-61 test `test_ac197_job_reader_matches_the_shipped_reader` (19 cases) removed; `pipeline_guard.check` now calls `_read_named_job` and `_read_job` is gone. The golden-output, read-call and reset-import tests stay. |
 | AC-198 | Pass | `test_ac198_only_read_calls_before_the_first_drop_and_no_secret_in_output` (10 scenarios incl. redacted secret) |
 | AC-199 | Pass | `test_ac199_two_runs_give_equal_output_and_change_nothing` |
 | AC-200 | Pass | `test_ac200_idle_check_reads_at_most_4_calls_per_job_and_never_sleeps`, `..._runs_read_are_capped_at_25_per_job`, `..._client_is_built_with_the_shipped_limits`; library `test_ac200_job_only_mode_reads_one_page_and_25_runs` |

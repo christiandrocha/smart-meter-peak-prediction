@@ -151,7 +151,7 @@ Final status after PR 3. **Local** is the unit, local-data, wiring and bundle ev
 | AC-29 | Pass (unit, hygiene, `pre-commit run --all-files`) | Pass (redaction check, 2026-10-20) | `test_bronze_ingestion.py::test_ac29_failed_stream_error_does_not_leak_credentials`, runbook "Stream error redaction check" |
 | AC-30 | Pass (job timeout test, spike 04: 63 s for 1.68 M rows) | Pass (step C run 682175635266718, 395 s; step E run 1088438823635937, 381 s; 2026-10-20) | `test_deployment.py::test_ac30_daily_job_run_within_60_minutes`, steps C and E |
 | AC-31 | Pass (unit: UTC wall clock) | Pass (step C, 2026-10-20) | `test_gold_tables.py::test_ac31_produced_reading_reaches_silver_and_gold_within_24h`, step C |
-| AC-32 | Pass | n/a | `test_runtime_adr.py`, `scripts/check_specs.py` (0 errors) |
+| AC-32 | Pass | n/a | `test_runtime_adr.py`, `scripts/check_specs.py` (0 errors) Retired 2026-12-01 (ADR 0015, PR-scope checks expire): `test_ac32_check_specs_reports_no_errors` removed; the spec gate runs in `tests/test_check_specs.py` and pre-commit. The ADR 0001 test stays. |
 | AC-33 | Pass | n/a | none in the DESIGN (fixture AC) |
 | AC-34 | Pass | Pass (step C, 2026-10-20) | `test_silver_tables.py::test_ac34_seed42_offgrid_null_rows_counted_under_both_rules`, step C |
 | AC-35 | Pass | Pass (step C, 2026-10-20) | `test_gold_tables.py::test_ac35_seed42_has_household_record_all_true`, step C |
