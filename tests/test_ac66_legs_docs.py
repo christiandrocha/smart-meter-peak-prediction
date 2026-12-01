@@ -1,33 +1,20 @@
-"""AC-159 to AC-161: names and shape of the AC-66 live tests, text order, nothing else changed.
+"""AC-159, AC-160, AC-170 and AC-172: names and shape of the AC-66 live tests and their text.
 
-AC-161 compares the working tree with tag ``v0.6.0`` (the release before AC66_BOTH_LEGS). The three
-golden constants were computed from that tag with the functions of this file (``tree_digest``,
-``reset_digest`` and ``kept_digest`` applied to ``git show v0.6.0:...``), not typed by hand. The
-tag-based comparisons run only when the tag exists locally; the constants guard a clone without
-tags (CI checks out one commit, DA-46).
-
-AC66_ZERO_NEW_RUNS adds AC-170 to AC-172: the two live legs pass a reader bound to the peak job
-(AST, AC-170), the v0.7.0 tests, rule constants and reset script are kept (AC-171; constants
-computed from tag ``v0.7.0`` with the functions of this file) and the runbook and the live
-docstring name the run list reads (AC-172).
-
-RESET_GUARD (DA-68, AC-197) narrows AC-161 and AC-171: ``pipeline_guard.py`` and ``__init__.py``
-(the release version) leave the AC-161 tree pin, and ``reset_digest`` covers only the reset parts
-that RESET_GUARD keeps (``ROOT``, ``SNAPSHOT``, ``EXPECTED_ROWS``, ``ResetRefused``, ``Target``,
-``targets``, ``plan``), not ``Warehouse`` or ``main``. ``V060_TREE_SHA256``, ``V060_RESET_SHA256``
-and ``V070_RESET_SHA256`` were recomputed from tags ``v0.6.0`` and ``v0.7.0`` with these functions.
+AC-159 and AC-160 come from AC66_BOTH_LEGS; AC-170 (the two live legs pass a reader bound to the
+peak job) and AC-172 (the runbook and the live docstring name the run list reads) from
+AC66_ZERO_NEW_RUNS. The AC-161 and AC-171 pins (files equal to v0.6.0 and v0.7.0, shipped tests
+kept with their asserts, spec gate clean) expired when their features shipped and were removed
+(ADR 0015).
 """
 
 from __future__ import annotations
 
 import ast
-import hashlib
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-import check_specs
 from support import ac66_rules as rules
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,113 +23,10 @@ LIVE_REL = "tests/integration/test_peak_data.py"
 LIVE = ROOT / LIVE_REL
 RULES_FILE = ROOT / "tests/support/ac66_rules.py"
 RESET_REL = "scripts/reset_peak_model_outputs.py"
-TAG = "v0.6.0"
-ROOTS = ("src", "resources", "notebooks", "databricks.yml")
-# RESET_GUARD DA-68: the module that feature extends and the release version, excluded from AC-161.
-SUPERSEDED = (
-    "src/smart_meter_peak_prediction/__init__.py",
-    "src/smart_meter_peak_prediction/pipeline_guard.py",
-)
-EXTRA = (
-    "tests/test_peak_reset_script.py",
-    ".claude/sdd/archive/PEAK_MODEL/DEFINE_PEAK_MODEL.md",
-    ".claude/sdd/archive/PEAK_MODEL/DESIGN_PEAK_MODEL.md",
-)
 FOUR_NAMES = {rules.SNAPSHOT_TEST, rules.RERUN_TEST, rules.REBUILD_TEST, rules.VERDICT_TEST}
 AC_NAME = re.compile(r"^test_ac(\d{2,3})_")
 
-V060_TREE_SHA256 = "b3c8db31e37882a91bb86177c75282b41e79541c025b7424a925d12026eca6bd"
-V060_RESET_SHA256 = "05488e6db0df9a6b449c42d90b7b0e8e0d79b25b2636f6ebe08d18a35a39d304"
-V060_KEPT_AST_SHA256 = "9c3671268db4680190432887012fa3c4327ac7ae966309fc24124f1f15ea08c7"
-
-V070_TAG = "v0.7.0"
 CONFTEST_REL = "tests/integration/conftest.py"
-RULES_REL = "tests/support/ac66_rules.py"
-V070_ASSERT_COUNTS = {
-    "tests/test_ac66_rules.py": {
-        "test_ac154_both_legs_on_the_current_snapshot_pass_deterministically": 10,
-        "test_ac154_secret_like_strings_never_reach_the_record_or_the_message": 5,
-        "test_ac154_rules_import_no_sdk_and_read_no_clock": 8,
-        "test_ac155_missing_evidence_names_each_missing_leg_or_the_snapshot": 14,
-        "test_ac156_stale_out_of_order_failed_inconsistent_or_malformed_legs_fail": 7,
-        "test_ac156_odd_inputs_never_raise": 9,
-        "test_ac157_precondition_over_all_table_states": 10,
-        "test_ac158_leg_passes_and_writes_the_full_record": 14,
-        "test_ac158_leg_failure_leaves_no_passed_record": 8,
-        "test_ac158_wrong_state_refuses_before_the_runner": 5,
-        "test_ac158_unknown_leg_refuses": 1,
-        "test_ac158_unsaved_failed_record_does_not_mask_the_failure": 4,
-        "test_ac158_real_evidence_class_keeps_its_shipped_defaults": 6,
-        "test_ac158_after_state_mismatch_fails_and_never_stores_a_secret": 6,
-        "test_ac158_failing_preflight_keeps_the_old_record": 2,
-        "test_ac158_unreadable_snapshot_refuses": 2,
-    },
-    "tests/test_ac66_legs_docs.py": {
-        "test_ac159_four_ac66_tests_are_collected_and_none_chooses_by_state": 17,
-        "test_ac160_runbook_docstring_and_script_state_the_order": 10,
-        "test_ac160_every_ac66_selector_selects_exactly_one_test": 4,
-        "test_ac161_production_files_and_reset_guards_equal_v060": 6,
-        "test_ac161_snapshot_test_and_its_helpers_are_kept": 4,
-        "test_ac161_specs_are_clean": 1,
-    },
-}
-V070_RULE_CONSTANTS_SHA256 = "6adb18da228fe3831b6c2cee8facea54a942ecad56de6092d5107391051d2946"
-V070_RESET_SHA256 = "05488e6db0df9a6b449c42d90b7b0e8e0d79b25b2636f6ebe08d18a35a39d304"
-RULE_CONSTANTS = (
-    "SNAPSHOT_NAME",
-    "LEG_NAMES",
-    "VERDICT_NAME",
-    "SNAPSHOT_TEST",
-    "RERUN_TEST",
-    "REBUILD_TEST",
-    "VERDICT_TEST",
-    "RECORD_FIELDS",
-    "VERDICT_FIELDS",
-)
-
-
-# ----------------------------------------------------------------------------- git helpers
-def _git(*args: str) -> bytes:
-    return subprocess.run(  # noqa: S603
-        ["git", *args],  # noqa: S607
-        cwd=ROOT,
-        capture_output=True,
-        check=True,
-    ).stdout
-
-
-def tag_exists(tag: str) -> bool:
-    done = subprocess.run(  # noqa: S603
-        ["git", "rev-parse", "--verify", "--quiet", f"{tag}^{{commit}}"],  # noqa: S607
-        cwd=ROOT,
-        capture_output=True,
-        check=False,
-    )
-    return done.returncode == 0
-
-
-def tagged_paths(tag: str) -> list[str]:
-    out = _git("ls-tree", "-r", "--name-only", tag, "--", *ROOTS, *EXTRA)
-    return sorted(out.decode().splitlines())
-
-
-def tagged(tag: str, path: str) -> bytes:
-    return _git("show", f"{tag}:{path}")
-
-
-def tree_paths() -> list[str]:
-    out = _git("ls-files", "--cached", "--others", "--exclude-standard", "--", *ROOTS, *EXTRA)
-    return sorted({line for line in out.decode().splitlines() if (ROOT / line).is_file()})
-
-
-def tree_digest(files: dict[str, bytes]) -> str:
-    """SHA-256 over sorted ``path NUL sha256 LF`` lines."""
-    lines = [f"{path}\0{hashlib.sha256(files[path]).hexdigest()}\n" for path in sorted(files)]
-    return hashlib.sha256("".join(lines).encode()).hexdigest()
-
-
-def _sha(text: str) -> str:
-    return hashlib.sha256(text.encode()).hexdigest()
 
 
 # ----------------------------------------------------------------------------- AST helpers
@@ -156,40 +40,6 @@ def _top(source: str, name: str) -> ast.AST:
         ):
             return node
     raise AssertionError(f"{name} not found")
-
-
-def reset_digest(source: str) -> str:
-    """Reset script parts that RESET_GUARD keeps (DA-68); not ``Warehouse`` or ``main``."""
-    parts = []
-    for name in ("ROOT", "SNAPSHOT", "EXPECTED_ROWS", "ResetRefused", "Target", "targets", "plan"):
-        parts.append(ast.unparse(_top(source, name)))
-    return _sha("\n".join(parts))
-
-
-KEPT = (
-    "test_ac66_before_rebuild_snapshot",
-    "_state",
-    "_table_exists",
-    "SNAPSHOT_TABLES",
-    "DATA_TASKS",
-)
-
-
-def kept_digest(source: str) -> str:
-    return _sha("\n".join(ast.unparse(_top(source, name)) for name in KEPT))
-
-
-def assert_counts(source: str) -> dict[str, int]:
-    """Top-level test functions and their ``assert`` statements (AC-171)."""
-    return {
-        node.name: sum(isinstance(n, ast.Assert) for n in ast.walk(node))
-        for node in ast.parse(source).body
-        if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")
-    }
-
-
-def rule_constants_digest(source: str) -> str:
-    return _sha("\n".join(ast.unparse(_top(source, name)) for name in RULE_CONSTANTS))
 
 
 def _function(source: str, name: str) -> ast.FunctionDef:
@@ -377,39 +227,6 @@ def test_ac160_every_ac66_selector_selects_exactly_one_test() -> None:
     assert stale == []
 
 
-# ----------------------------------------------------------------------------- AC-161
-def _tree_files(paths: list[str]) -> dict[str, bytes]:
-    return {path: (ROOT / path).read_bytes() for path in paths}
-
-
-def test_ac161_production_files_and_reset_guards_equal_v060() -> None:
-    paths = [path for path in tree_paths() if path not in SUPERSEDED]
-    assert tree_digest(_tree_files(paths)) == V060_TREE_SHA256
-    reset_source = (ROOT / RESET_REL).read_text(encoding="utf-8")
-    assert reset_digest(reset_source) == V060_RESET_SHA256
-    if tag_exists(TAG):
-        kept_paths = [path for path in tagged_paths(TAG) if path not in SUPERSEDED]
-        assert paths == kept_paths
-        for path in paths:
-            assert (ROOT / path).read_bytes() == tagged(TAG, path), path
-        assert reset_digest(tagged(TAG, RESET_REL).decode()) == V060_RESET_SHA256
-        assert tree_digest({p: tagged(TAG, p) for p in kept_paths}) == V060_TREE_SHA256
-
-
-def test_ac161_snapshot_test_and_its_helpers_are_kept() -> None:
-    source = LIVE.read_text(encoding="utf-8")
-    assert kept_digest(source) == V060_KEPT_AST_SHA256
-    if tag_exists(TAG):
-        assert kept_digest(tagged(TAG, LIVE_REL).decode()) == V060_KEPT_AST_SHA256
-    snapshot = _top((ROOT / RESET_REL).read_text(encoding="utf-8"), "SNAPSHOT")
-    assert isinstance(snapshot, ast.Assign)
-    assert f'"{rules.SNAPSHOT_NAME}.json"' in ast.unparse(snapshot).replace("'", '"')
-
-
-def test_ac161_specs_are_clean() -> None:
-    assert check_specs.run(ROOT).errors == []
-
-
 # ----------------------------------------------------------------------------- AC66_ZERO_NEW_RUNS
 def _method(source: str, cls: str, name: str) -> ast.FunctionDef:
     klass = _top(source, cls)
@@ -458,29 +275,6 @@ def test_ac170_both_live_legs_pass_a_reader_bound_to_the_peak_job() -> None:
         "page_token",
     ):
         assert banned not in keywords
-
-
-def test_ac171_v070_unit_tests_are_kept_with_their_asserts() -> None:
-    for path, golden in V070_ASSERT_COUNTS.items():
-        found = assert_counts((ROOT / path).read_text(encoding="utf-8"))
-        for name, count in golden.items():
-            assert name in found, (path, name)
-            assert found[name] >= count, (path, name)
-        if tag_exists(V070_TAG):
-            assert assert_counts(tagged(V070_TAG, path).decode()) == golden, path
-
-
-def test_ac171_rule_constants_and_reset_script_equal_v070() -> None:
-    rules_source = RULES_FILE.read_text(encoding="utf-8")
-    reset_source = (ROOT / RESET_REL).read_text(encoding="utf-8")
-    assert rule_constants_digest(rules_source) == V070_RULE_CONSTANTS_SHA256
-    # guard parts of the reset script, RESET_GUARD DA-68
-    assert reset_digest(reset_source) == V070_RESET_SHA256
-    if tag_exists(V070_TAG):
-        assert rule_constants_digest(tagged(V070_TAG, RULES_REL).decode()) == (
-            V070_RULE_CONSTANTS_SHA256
-        )
-        assert reset_digest(tagged(V070_TAG, RESET_REL).decode()) == V070_RESET_SHA256
 
 
 def _flat(text: str) -> str:

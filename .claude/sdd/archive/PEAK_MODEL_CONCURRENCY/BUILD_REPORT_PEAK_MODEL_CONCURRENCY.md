@@ -60,8 +60,8 @@ The daily job `smart_meter_peak_model` now starts with a read-only task `check_p
 | AC-75 | Pass (live) | `test_ac75_*`: no-op update 862edaf3-f7cb-44b3-ba5d-a43f9f396cc6; peak run 518509146277520 refused naming the update (state `WAITING_FOR_RESOURCES`, pipeline state `RUNNING`); no new update created |
 | AC-76 | Pass (live) | `test_ac76_*`: idle full run 506830153412867 succeeded on first attempts, 500 s; `check_pipeline_idle` 32 s (target at most 120 s) |
 | AC-77 | Pass (live) | `test_ac77_*`: rerun 8054105796227 after the refusal succeeded (418 s, `check_pipeline_idle` 18 s); predictions for 2014-02-28 (58 rows) differ only in `_scored_at` |
-| AC-78 | Pass | `test_ac78_ingestion_pipeline_and_training_definitions_unchanged_and_retry_kept`, `test_ac62_bundle_has_exactly_one_pipeline...` |
-| AC-79 | Pass | `tests/test_peak_concurrency_docs.py` (3 tests) |
+| AC-78 | Pass | `test_ac78_ingestion_pipeline_and_training_definitions_unchanged_and_retry_kept`, `test_ac62_bundle_has_exactly_one_pipeline...` Retired 2026-12-01 (ADR 0015, PR-scope checks expire): the hash and v0.2.0 pins of `test_ac78_ingestion_pipeline_and_training_definitions_unchanged_and_retry_kept` removed; the retry check stays as `test_ac78_refresh_silver_gold_retry_is_kept`. |
+| AC-79 | Pass | `tests/test_peak_concurrency_docs.py` (3 tests) Retired 2026-12-01 (ADR 0015, PR-scope checks expire): the spec-gate call removed from the ADR test, now `test_ac79_adr_0012_accepted_records_d39`; the runbook tests stay. |
 | AC-80 | Pass | `test_ac80_pre_check_has_no_secret_parameter_and_tracked_files_no_token` |
 
 ---

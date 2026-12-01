@@ -1,11 +1,13 @@
-"""AC-79: the runbook, ADR 0012 and ADR 0008 describe the pre-check, and the specs are clean."""
+"""AC-79: the runbook, ADR 0012 and ADR 0008 describe the pre-check.
+
+The spec-gate half of AC-79 is covered by ``tests/test_check_specs.py`` and the pre-commit gate
+(ADR 0015).
+"""
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
-
-import check_specs
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNBOOK = ROOT / "docs/runbooks/peak_model.md"
@@ -56,7 +58,7 @@ def test_ac79_concurrency_section_and_troubleshooting_describe_the_pre_check() -
     assert any("check_pipeline_idle" in symptom for symptom in symptoms)
 
 
-def test_ac79_adr_0012_accepted_records_d39_and_check_specs_is_clean() -> None:
+def test_ac79_adr_0012_accepted_records_d39() -> None:
     adr = ADR_12.read_text(encoding="utf-8")
     status = re.search(r"\*\*Status\*\*\s*\|\s*([^|]+?)\s*\|", adr)
     assert status is not None
@@ -66,4 +68,3 @@ def test_ac79_adr_0012_accepted_records_d39_and_check_specs_is_clean() -> None:
     note = ADR_8.read_text(encoding="utf-8")
     assert "PEAK_MODEL_CONCURRENCY" in note
     assert "0012-read-only-pipeline-pre-check-in-the-daily-peak-job.md" in note
-    assert check_specs.run(ROOT).errors == []

@@ -1,11 +1,13 @@
-"""AC-67: ADR 0007 records the PEAK_MODEL environment assumptions and the chosen variant."""
+"""AC-67: ADR 0007 records the PEAK_MODEL environment assumptions and the chosen variant.
+
+The spec-gate half of AC-67 is covered by ``tests/test_check_specs.py`` and the pre-commit gate
+(ADR 0015).
+"""
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
-
-import check_specs
 
 ROOT = Path(__file__).resolve().parents[1]
 ADR = ROOT / "docs/adr/0007-peak-model-runtime-and-data-assumptions.md"
@@ -38,8 +40,3 @@ def test_ac67_adr_0007_accepted_with_spike_05_outcomes_and_variant() -> None:
     # The decision names variant 1A (Feature Engineering table, point-in-time set, log_model).
     decision = text.split("## Decision", 1)[1].split("## Consequences", 1)[0]
     assert "variant 1A" in decision
-
-
-def test_ac67_check_specs_reports_no_errors() -> None:
-    report = check_specs.run(ROOT)
-    assert report.errors == []

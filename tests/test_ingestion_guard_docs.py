@@ -1,11 +1,13 @@
-"""AC-99: the runbooks and ADRs describe the reverse check, and the specs are clean."""
+"""AC-99: the runbooks and ADRs describe the reverse check.
+
+The spec-gate half of AC-99 is covered by ``tests/test_check_specs.py`` and the pre-commit gate
+(ADR 0015).
+"""
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
-
-import check_specs
 
 ROOT = Path(__file__).resolve().parents[1]
 INGESTION_RUNBOOK = ROOT / "docs/runbooks/meter_ingestion.md"
@@ -62,7 +64,7 @@ def test_ac99_runbooks_describe_the_check() -> None:
     assert "check_silver_gold_idle" in peak
 
 
-def test_ac99_adrs_record_the_reverse_check_and_specs_are_clean() -> None:
+def test_ac99_adrs_record_the_reverse_check() -> None:
     adr = ADR_13.read_text(encoding="utf-8")
     status = re.search(r"\*\*Status\*\*\s*\|\s*([^|]+?)\s*\|", adr)
     assert status is not None
@@ -74,7 +76,6 @@ def test_ac99_adrs_record_the_reverse_check_and_specs_are_clean() -> None:
         text = path.read_text(encoding="utf-8")
         assert NOTE in text, path.name
         assert ADR_13_NAME in text, path.name
-    assert check_specs.run(ROOT).errors == []
 
 
 def test_ac99_no_test_asserts_the_v010_four_task_graph() -> None:

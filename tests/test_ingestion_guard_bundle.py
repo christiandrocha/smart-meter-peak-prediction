@@ -1,15 +1,12 @@
 """Ingestion job with the reverse pre-check (AC-81 to AC-85; G-26, G-27, ADR 0013).
 
 The YAML is parsed, not deployed. The live counterpart is
-``tests/integration/test_ingestion_guard_live.py`` (AC-94). The v0.1.0 job file is kept as a
-byte copy in ``tests/support`` so the structural comparison also runs in a clone without tags.
+``tests/integration/test_ingestion_guard_live.py`` (AC-94). The v0.1.0 job file in
+``tests/support`` is the reference for the settings AC-81 and AC-82 keep.
 """
 
 from __future__ import annotations
 
-import copy
-import hashlib
-import subprocess
 from pathlib import Path
 
 import yaml
@@ -22,40 +19,6 @@ PIPELINE_REF = "${resources.pipelines.smart_meter_silver_gold.id}"
 CLUSTER_KEYS = {"job_cluster_key", "new_cluster", "existing_cluster_id", "job_clusters"}
 CHECK = "check_silver_gold_idle"
 ORDER = ["setup_catalog", "ingest_files", "ingest_kafka", CHECK, "refresh_silver_gold"]
-
-# SHA-256 of the ingestion job file at the INGESTION_GUARD feature commit. It replaces the v0.1.0
-# pin of AC-62 and AC-78 in tests/test_peak_bundle.py (FR-51, D-53); once tag v0.4.0 exists the file
-# must also equal its content there.
-INGESTION_SHA256 = "dac24eafa4b152a37cb0d33bd59f875b2e29f4f3a2f67cd5954c98b564b2d4b9"
-V010_INGESTION_SHA256 = "a2e8f0dc13e9b4e522eca68a4d445546badec85aca4f83c745245acc143dc817"
-# (tag, path, SHA-256 at the tag): everything INGESTION_GUARD must leave unchanged.
-PINS = [
-    (
-        "v0.1.0",
-        "resources/smart_meter_silver_gold.pipeline.yml",
-        "37f24bc0b54ab6174a2726de86c401300b62a64d1286d02bc8d33032a4d9cd1e",
-    ),
-    (
-        "v0.1.0",
-        "databricks.yml",
-        "ea54b04cdec74c544404831f8652969fa5eaa780253fa22d22483f412a1cf4ab",
-    ),
-    (
-        "v0.2.0",
-        "resources/smart_meter_peak_model_training.job.yml",
-        "ccc7c66d8324299c54567c67ce8005bce1e5c63a4a163fc62db62c950524040a",
-    ),
-    (
-        "v0.3.0",
-        "resources/smart_meter_peak_model.job.yml",
-        "2cdfb63ed07d12962cec08eeb93d4babc29505fd7188bc5702a562fc1fc5ff98",
-    ),
-    (
-        "v0.3.0",
-        "notebooks/check_pipeline_idle.py",
-        "3947e535e1b5340667094c3a35ac358df4ba4c3997529f34b43aa700b47e1620",
-    ),
-]
 
 
 def load(path: Path) -> dict:
@@ -97,29 +60,6 @@ def widest_level() -> int:
     for key in tasks():
         counts[level(key)] = counts.get(level(key), 0) + 1
     return max(counts.values())
-
-
-def tag_exists(tag: str) -> bool:
-    done = subprocess.run(  # noqa: S603
-        ["git", "rev-parse", "--verify", "--quiet", f"{tag}^{{commit}}"],  # noqa: S607
-        cwd=ROOT,
-        capture_output=True,
-        check=False,
-    )
-    return done.returncode == 0
-
-
-def tagged(tag: str, path: str) -> bytes:
-    return subprocess.run(  # noqa: S603
-        ["git", "show", f"{tag}:{path}"],  # noqa: S607
-        cwd=ROOT,
-        capture_output=True,
-        check=True,
-    ).stdout
-
-
-def sha(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
 
 
 # ----------------------------------------------------------------------------- AC-81
@@ -196,39 +136,10 @@ def test_ac83_only_the_check_runs_on_environment_version_2() -> None:
 
 
 # ----------------------------------------------------------------------------- AC-84
-def test_ac84_pinned_definitions_equal_their_tags() -> None:
-    """Supersedes the ingestion-file clause of AC-62 and AC-78 (tests/test_peak_bundle.py)."""
-    assert sha(JOB_FILE.read_bytes()) == INGESTION_SHA256
-    if tag_exists("v0.4.0"):
-        assert tagged("v0.4.0", JOB_REL) == JOB_FILE.read_bytes()
-    for tag, path, digest in PINS:
-        assert sha((ROOT / path).read_bytes()) == digest, path
-        if tag_exists(tag):
-            assert sha(tagged(tag, path)) == digest, path
-            assert tagged(tag, path) == (ROOT / path).read_bytes(), path
+def test_ac84_bundle_has_exactly_one_pipeline() -> None:
     pipelines = [
         name
         for file in sorted((ROOT / "resources").glob("*.yml"))
         for name in load(file).get("pipelines", {})
     ]
     assert pipelines == ["smart_meter_silver_gold"]
-
-
-# ----------------------------------------------------------------------------- AC-85
-def test_ac85_v010_fixture_is_the_shipped_file() -> None:
-    assert sha(FIXTURE.read_bytes()) == V010_INGESTION_SHA256
-    if tag_exists("v0.1.0"):
-        assert tagged("v0.1.0", JOB_REL) == FIXTURE.read_bytes()
-
-
-def test_ac85_ingestion_job_differs_from_v010_only_by_the_listed_changes() -> None:
-    resources = copy.deepcopy(load(JOB_FILE))
-    job = resources["jobs"]["smart_meter_ingestion"]
-    del job["environments"]
-    job["tasks"] = [t for t in job["tasks"] if t["task_key"] != CHECK]
-    for task in job["tasks"]:
-        if task["task_key"] == "ingest_kafka":
-            del task["disable_auto_optimization"]
-        if task["task_key"] == "refresh_silver_gold":
-            task["depends_on"] = [{"task_key": "ingest_files"}, {"task_key": "ingest_kafka"}]
-    assert resources == load(FIXTURE)

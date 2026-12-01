@@ -8,9 +8,7 @@ The YAML is parsed, not deployed. ``${var.x}`` is resolved from the variable def
 from __future__ import annotations
 
 import ast
-import hashlib
 import re
-import subprocess
 from dataclasses import fields
 from pathlib import Path
 
@@ -45,19 +43,6 @@ PEAK_NOTEBOOKS = (
 )
 ML_NOTEBOOKS = ("build_features.py", "score_predictions.py", "train_model.py")
 
-# SHA-256 of the training job file at tag v0.2.0 (AC-78: PEAK_MODEL_CONCURRENCY must not change it).
-TRAINING_SHA256 = "ccc7c66d8324299c54567c67ce8005bce1e5c63a4a163fc62db62c950524040a"
-
-# SHA-256 of the METER_INGESTION files at tag v0.1.0 (AC-62: they must not change). The ingestion
-# job file is no longer pinned here: its ingestion clause of AC-62 and AC-78 is superseded by
-# INGESTION_GUARD AC-84 (tests/test_ingestion_guard_bundle.py), which pins the new file and proves
-# the structural difference from the v0.1.0 file (AC-85).
-PINNED_SHA256 = {
-    "resources/smart_meter_silver_gold.pipeline.yml": (
-        "37f24bc0b54ab6174a2726de86c401300b62a64d1286d02bc8d33032a4d9cd1e"
-    ),
-    "databricks.yml": "ea54b04cdec74c544404831f8652969fa5eaa780253fa22d22483f412a1cf4ab",
-}
 CLUSTER_KEYS = {"job_cluster_key", "new_cluster", "existing_cluster_id", "job_clusters"}
 
 
@@ -226,31 +211,12 @@ def test_ac62_training_is_on_demand_only() -> None:
     assert not [k for k in tasks(DAILY) if "train" in k]
 
 
-def test_ac62_bundle_has_exactly_one_pipeline_and_meter_ingestion_files_unchanged() -> None:
+def test_ac62_bundle_has_exactly_one_pipeline() -> None:
     pipelines: list[str] = []
     for path in sorted(RESOURCES.glob("*.yml")):
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
         pipelines += list(data["resources"].get("pipelines", {}))
     assert pipelines == ["smart_meter_silver_gold"]
-    for relative, expected in PINNED_SHA256.items():
-        assert hashlib.sha256((ROOT / relative).read_bytes()).hexdigest() == expected, relative
-    # When the tag is present the files also equal their content at v0.1.0 (a clone without tags
-    # still has the pinned digests above).
-    tag = subprocess.run(  # noqa: S603
-        ["git", "rev-parse", "--verify", "--quiet", "v0.1.0^{commit}"],  # noqa: S607
-        cwd=ROOT,
-        capture_output=True,
-        check=False,
-    )
-    if tag.returncode == 0:
-        for relative in PINNED_SHA256:
-            shown = subprocess.run(  # noqa: S603
-                ["git", "show", f"v0.1.0:{relative}"],  # noqa: S607
-                cwd=ROOT,
-                capture_output=True,
-                check=True,
-            ).stdout
-            assert shown == (ROOT / relative).read_bytes(), relative
 
 
 def test_ac62_peak_model_adds_no_bundle_variable_and_uses_the_layout_variables() -> None:
@@ -484,25 +450,7 @@ def test_ac68_pre_check_task_precedes_the_pipeline_and_is_never_retried() -> Non
     }
 
 
-def test_ac78_ingestion_pipeline_and_training_definitions_unchanged_and_retry_kept() -> None:
-    for relative, expected in PINNED_SHA256.items():
-        assert hashlib.sha256((ROOT / relative).read_bytes()).hexdigest() == expected, relative
-    training = TRAINING_FILE.relative_to(ROOT).as_posix()
-    assert hashlib.sha256(TRAINING_FILE.read_bytes()).hexdigest() == TRAINING_SHA256, training
-    tag = subprocess.run(  # noqa: S603
-        ["git", "rev-parse", "--verify", "--quiet", "v0.2.0^{commit}"],  # noqa: S607
-        cwd=ROOT,
-        capture_output=True,
-        check=False,
-    )
-    if tag.returncode == 0:
-        shown = subprocess.run(  # noqa: S603
-            ["git", "show", f"v0.2.0:{training}"],  # noqa: S607
-            cwd=ROOT,
-            capture_output=True,
-            check=True,
-        ).stdout
-        assert shown == TRAINING_FILE.read_bytes()
+def test_ac78_refresh_silver_gold_retry_is_kept() -> None:
     refresh = tasks(DAILY)["refresh_silver_gold"]
     assert refresh["max_retries"] == 1
     assert refresh["min_retry_interval_millis"] == 600000

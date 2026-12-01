@@ -20,3 +20,4 @@ Records are never deleted; a reversed decision is marked `Superseded by NNNN`.
 | 0012 | [A read-only pre-check before the shared pipeline task in the daily peak job, failing fast and closed](0012-read-only-pipeline-pre-check-in-the-daily-peak-job.md) | Accepted | 2026-10-22 |
 | 0013 | [A read-only, pipeline-only pre-check before the pipeline task of the ingestion job, and no platform retry of the Kafka task](0013-pipeline-only-pre-check-in-the-ingestion-job.md) | Accepted | 2026-10-23 |
 | 0014 | [The user-run reset finds the two peak jobs by base name and refuses unless both are idle, failing closed](0014-user-run-reset-checks-the-peak-jobs-by-base-name-and-fails-closed.md) | Accepted | 2026-11-12 |
+| 0015 | [PR-scope checks expire when their feature ships, and Low findings go to the backlog](0015-pr-scope-checks-expire-and-low-findings-go-to-the-backlog.md) | Accepted | 2026-12-01 |

@@ -1,24 +1,13 @@
-"""AC-104 and AC-105: runbook and hint text, production files unchanged, shipped AC-97 asserts kept.
+"""AC-104: the runbook and the failure hint explain the AC-97 timing evidence.
 
-AC-105 compares the working tree with tag ``v0.4.0`` (the release before AC97_TIMING_EVIDENCE). The
-two golden constants were computed from that tag with the functions of this file (``tree_digest``
-and ``assert_texts`` applied to ``git show v0.4.0:...``), not typed by hand. The tag-based
-comparisons also run when the tag exists only; the constants guard a clone without tags.
-
-RESET_GUARD (DA-68, AC-197) narrows AC-105: ``pipeline_guard.py`` is excluded from the pinned tree
-(RESET_GUARD adds a job-only mode there; its additions-only and behaviour pins are AC-92 and
-RESET_GUARD AC-197) and any release version is accepted in ``__init__.py`` and ``pyproject.toml``
-(at least 0.4.1). ``V040_TREE_SHA256`` was recomputed from tag ``v0.4.0`` over the narrowed tree.
+The AC-105 pins (production files equal to v0.4.0, shipped AC-97 asserts kept) expired when
+AC97_TIMING_EVIDENCE shipped and were removed (ADR 0015).
 """
 
 from __future__ import annotations
 
 import ast
-import hashlib
 import re
-import subprocess
-import tomllib
-from collections import Counter
 from pathlib import Path
 
 from support import ac97_timing
@@ -27,83 +16,6 @@ ROOT = Path(__file__).resolve().parents[1]
 RUNBOOK = ROOT / "docs/runbooks/meter_ingestion.md"
 LIVE_REL = "tests/integration/test_ingestion_guard_live.py"
 AC97 = "test_ac97_check_refuses_while_an_update_is_active_and_the_rerun_succeeds"
-TAG = "v0.4.0"
-INIT_REL = "src/smart_meter_peak_prediction/__init__.py"
-ROOTS = ("src/smart_meter_peak_prediction/", "resources/", "notebooks/", "databricks.yml")
-VERSION_LINE = re.compile(rb'^__version__ = "\d+\.\d+\.\d+"$', flags=re.MULTILINE)
-VERSION_LINE_OLD = '__version__ = "0.4.0"'
-MIN_VERSION = (0, 4, 1)
-# RESET_GUARD DA-68: the module that feature extends, excluded from this pin.
-SUPERSEDED = ("src/smart_meter_peak_prediction/pipeline_guard.py",)
-
-V040_TREE_SHA256 = "86eb7db0c376bc7862006782415e457dc36e5864878e8cc3abe418ecb8a616fc"
-V040_AC97_ASSERTS = [
-    "assert _result(check) == 'FAILED'",
-    "assert _seconds(check) <= CHECK_BUDGET_SECONDS",
-    "assert update_id in error",
-    "assert 'smart_meter_silver_gold' in error",
-    "assert 'rerun smart_meter_ingestion' in error",
-    "assert re.search('\\\\d{4}-\\\\d{2}-\\\\d{2}T\\\\d{2}:\\\\d{2}:\\\\d{2}Z', error)",
-    "assert _result(_one(peak_runner, refused.run, REFRESH)) == 'UPSTREAM_FAILED'",
-    "assert during == [], f'updates created during the refused run: {during}'",
-    "assert _result(_one(peak_runner, rerun.run, CHECK)) == 'SUCCESS'",
-    "assert _result(_one(peak_runner, rerun.run, REFRESH)) == 'SUCCESS'",
-    "assert rerun.outputs[CHECK]['outcome'] == 'idle'",
-]
-
-
-# ----------------------------------------------------------------------------- git helpers
-def _git(*args: str) -> bytes:
-    return subprocess.run(  # noqa: S603
-        ["git", *args],  # noqa: S607
-        cwd=ROOT,
-        capture_output=True,
-        check=True,
-    ).stdout
-
-
-def tag_exists(tag: str) -> bool:
-    done = subprocess.run(  # noqa: S603
-        ["git", "rev-parse", "--verify", "--quiet", f"{tag}^{{commit}}"],  # noqa: S607
-        cwd=ROOT,
-        capture_output=True,
-        check=False,
-    )
-    return done.returncode == 0
-
-
-def tagged_paths(tag: str) -> list[str]:
-    out = _git("ls-tree", "-r", "--name-only", tag, "--", *ROOTS)
-    return sorted(out.decode().splitlines())
-
-
-def tagged(tag: str, path: str) -> bytes:
-    return _git("show", f"{tag}:{path}")
-
-
-def tree_paths() -> list[str]:
-    out = _git("ls-files", "--cached", "--others", "--exclude-standard", "--", *ROOTS)
-    return sorted({line for line in out.decode().splitlines() if (ROOT / line).is_file()})
-
-
-def tree_digest(files: dict[str, bytes]) -> str:
-    """SHA-256 over sorted ``path NUL sha256 LF`` lines; any release version line reads 0.4.0."""
-    lines = []
-    for path in sorted(files):
-        data = files[path]
-        if path == INIT_REL:
-            data = VERSION_LINE.sub(VERSION_LINE_OLD.encode(), data)
-        lines.append(f"{path}\0{hashlib.sha256(data).hexdigest()}\n")
-    return hashlib.sha256("".join(lines).encode()).hexdigest()
-
-
-def assert_texts(source: str, function: str) -> list[str]:
-    """``ast.unparse`` of every ``assert`` statement of the named function, in source order."""
-    for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.FunctionDef) and node.name == function:
-            found = [n for n in ast.walk(node) if isinstance(n, ast.Assert)]
-            return [ast.unparse(n) for n in sorted(found, key=lambda n: (n.lineno, n.col_offset))]
-    raise AssertionError(f"{function} not found")
 
 
 def _function(source: str, name: str) -> ast.FunctionDef:
@@ -193,64 +105,3 @@ def test_ac104_failure_hint_and_note_name_the_evidence_file() -> None:
     for handler in handlers:
         assert any(ast.unparse(c.func) == "ac97_timing.failure_hint" for c in _calls(handler))
         assert any(isinstance(n, ast.Raise) for n in ast.walk(handler))
-
-
-# ----------------------------------------------------------------------------- AC-105
-def test_ac105_production_files_equal_v040_except_the_version() -> None:
-    paths = [path for path in tree_paths() if path not in SUPERSEDED]
-    files = {path: (ROOT / path).read_bytes() for path in paths}
-    assert tree_digest(files) == V040_TREE_SHA256
-    config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    version = config["project"]["version"]
-    version_line = f'__version__ = "{version}"'
-    init = files[INIT_REL].decode().splitlines()
-    assert init.count(version_line) == 1
-    assert not [line for line in init if line.startswith("__version__") and line != version_line]
-    assert tuple(int(part) for part in version.split(".")) >= MIN_VERSION
-
-    if tag_exists(TAG):
-        assert paths == [path for path in tagged_paths(TAG) if path not in SUPERSEDED]
-        for path in paths:
-            expected = tagged(TAG, path)
-            if path == INIT_REL:
-                expected = expected.replace(VERSION_LINE_OLD.encode(), version_line.encode())
-            assert files[path] == expected, path
-
-
-def test_ac105_shipped_ac97_asserts_and_mechanics_are_kept() -> None:
-    source = (ROOT / LIVE_REL).read_text(encoding="utf-8")
-    if tag_exists(TAG):
-        old = tagged(TAG, LIVE_REL).decode()
-        assert assert_texts(old, AC97) == V040_AC97_ASSERTS
-    assert len(V040_AC97_ASSERTS) == 11
-    kept = Counter(assert_texts(source, AC97))
-    for text, count in Counter(V040_AC97_ASSERTS).items():
-        assert kept[text] >= count, text
-
-    function = _function(source, AC97)
-    starts = [c for c in _calls(function) if ast.unparse(c.func).endswith("pipelines.start_update")]
-    assert len(starts) == 1
-    assert {k.arg: ast.unparse(k.value) for k in starts[0].keywords}["full_refresh"] == "False"
-    runs = [c for c in _calls(function) if ast.unparse(c.func) == "peak_runner.run"]
-    assert len(runs) == 2
-    for call in runs:
-        assert {k.arg: ast.unparse(k.value) for k in call.keywords}["only"] == "subset"
-    ordered = sorted(runs, key=lambda c: c.lineno)
-    first, second = ({k.arg: ast.unparse(k.value) for k in c.keywords} for c in ordered)
-    assert (first["expect"], first["require_idle"]) == ("'FAILED'", "False")
-    assert second["require_idle"] == "True"
-    waits = [
-        c
-        for n in ast.walk(function)
-        if isinstance(n, ast.Try)
-        for stmt in n.finalbody
-        for c in _calls(stmt)
-        if ast.unparse(c.func) == "_wait_pipeline_idle"
-    ]
-    assert waits
-    subset = [
-        n
-        for n in ast.walk(function)
-        if isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) == "subset"
-    ]
-    assert [ast.unparse(n.value) for n in subset] == ["[CHECK, REFRESH]"]

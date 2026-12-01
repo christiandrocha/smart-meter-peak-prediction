@@ -25,6 +25,7 @@ This project follows Spec-Driven Development. Read `.claude/sdd/README.md`.
 - Lasting decision: `/adr`.
 - Environment uncertainty (network, limits, auth): a throwaway spike in `spikes/`, recorded in
   an ADR. Spike code is never imported by `src/`.
+- ADR 0015: PR-scope checks (hash/byte freezes, "kept with asserts") expire when their feature ships; Low findings are one line in `BACKLOG.md`, never a track of their own.
 
 ## Golden rules
 

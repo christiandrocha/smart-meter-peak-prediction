@@ -7,6 +7,15 @@ Entries are added by `/ship`.
 
 ### Changed
 
+- PR-scope checks expire when their feature ships, and Low findings go to `BACKLOG.md` (ADR 0015,
+  RETIRE_FREEZE_PINS): the tests that compared files with a release tag or a stored hash, counted
+  the asserts of shipped tests or only re-ran the spec gate are removed (AC-85, AC-105, AC-161,
+  AC-171 entirely; parts of AC-32, AC-62, AC-67, AC-78, AC-79, AC-84, AC-92, AC-99 and AC-197),
+  and the archived evidence rows record each removal. The default suite goes from 923 to 889
+  tests. `CLAUDE.md` points to both rules; `BACKLOG.md` is new.
+- `pipeline_guard.check` reads the ingestion job with `_read_named_job`; the identical copy
+  `_read_job` and its RESET_GUARD DA-61 equivalence test are removed. The peak-mode and job-only
+  golden outputs are unchanged.
 - Unit tests no longer reach the network through the SDK's host-metadata probe (TEST_SPEEDUP,
   CHANGE track): an autouse fixture in `tests/conftest.py` replaces
   `Config._resolve_host_metadata` of `databricks-sdk` with a no-op for every test without the
