@@ -5,6 +5,8 @@ Entries are added by `/ship`.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-01
+
 ### Fixed
 
 - Reset commands name the project interpreter (RESET_COMMAND_VENV, CHANGE track, closes
