@@ -12,7 +12,7 @@
 | **Date** | 2026-11-13 |
 | **Author** | christiandrocha (with Claude Code) |
 | **Branch** | `change/test-speedup` |
-| **Status** | Ready for Build |
+| **Status** | Complete |
 | **Source** | User request 2026-11-13 ("simplify the testing"): options #1 (offline SDK test) and #2 (spark marker) of the timing review |
 
 Allowed status values: `Draft`, `Ready for Build`, `Complete`.
@@ -43,14 +43,14 @@ Every criterion must hold for the files the PR changes. Result: `Yes` (E8 may al
 
 | ID | Criterion | Result | Evidence |
 |---|---|---|---|
-| E1 | No production file: nothing under `src/`, `resources/`, `notebooks/`, `pipelines/`, nor `databricks.yml` (`git diff --name-only origin/main...HEAD`) | Yes | Predicted, filled from `git diff --name-status` at build |
-| E2 | No contract change: nothing under `docs/contracts/` (same output) | Yes | Predicted, filled at build |
-| E3 | No new ADR: no added `docs/adr/NNNN-*.md` (`git diff --name-status origin/main...HEAD`) | Yes | Predicted, filled at build |
-| E4 | No change to an archived DEFINE or DESIGN, which is `/iterate`; annotating archived BUILD_REPORT or SHIPPED rows is allowed (same output) | Yes | Predicted, filled at build |
-| E5 | No change to the gates: neither `scripts/check_specs.py` nor a template that the script or the tests read (same output) | Yes | Predicted, filled at build |
-| E6 | No change under `tests/integration/` (same output) | Yes | Predicted, filled at build |
-| E7 | No change to the runtime `dependencies` of `pyproject.toml`; the `dev` extra may change (`git diff origin/main...HEAD -- pyproject.toml`) | Yes | Predicted, filled at build |
-| E8 | Agent rules (`docs/conventions/git.md` and the rules for agents in `CLAUDE.md`) change only under a gate. Hardening is `Yes`; relaxing is `Relaxing` and needs a Rule Changes section. In doubt, it is relaxing (`git diff origin/main...HEAD -- docs/conventions/git.md CLAUDE.md`) | Yes | Predicted, filled at build |
+| E1 | No production file: nothing under `src/`, `resources/`, `notebooks/`, `pipelines/`, nor `databricks.yml` (`git diff --name-only origin/main...HEAD`) | Yes | `git diff --name-status origin/main...HEAD` on a4f4aa0: `M` `CLAUDE.md`, `README.md`, `pyproject.toml`, `tests/conftest.py`; `A` this document, `tests/support/spark_marker.py`, `tests/test_spark_marker.py`. Nothing under `src/`, `resources/`, `notebooks/`, `pipelines/`, no `databricks.yml` |
+| E2 | No contract change: nothing under `docs/contracts/` (same output) | Yes | Same output: nothing under `docs/contracts/` |
+| E3 | No new ADR: no added `docs/adr/NNNN-*.md` (`git diff --name-status origin/main...HEAD`) | Yes | Same output: `A` only for this document and the two new test files; no `docs/adr/` file |
+| E4 | No change to an archived DEFINE or DESIGN, which is `/iterate`; annotating archived BUILD_REPORT or SHIPPED rows is allowed (same output) | Yes | Same output: nothing under `.claude/sdd/archive/` |
+| E5 | No change to the gates: neither `scripts/check_specs.py` nor a template that the script or the tests read (same output) | Yes | Same output: neither `scripts/check_specs.py` nor any file under `.claude/sdd/templates/` |
+| E6 | No change under `tests/integration/` (same output) | Yes | Same output: nothing under `tests/integration/` |
+| E7 | No change to the runtime `dependencies` of `pyproject.toml`; the `dev` extra may change (`git diff origin/main...HEAD -- pyproject.toml`) | Yes | `git diff origin/main...HEAD -- pyproject.toml`: one added line in `[tool.pytest.ini_options]` `markers` (the `spark` marker); `dependencies` and `addopts` unchanged |
+| E8 | Agent rules (`docs/conventions/git.md` and the rules for agents in `CLAUDE.md`) change only under a gate. Hardening is `Yes`; relaxing is `Relaxing` and needs a Rule Changes section. In doubt, it is relaxing (`git diff origin/main...HEAD -- docs/conventions/git.md CLAUDE.md`) | Yes | `git diff origin/main...HEAD -- docs/conventions/git.md`: empty. `git diff -U0 origin/main...HEAD -- CLAUDE.md`: one added line in the Commands block (the fast command); no agent rule changed |
 
 ---
 
@@ -123,7 +123,7 @@ Every criterion must hold for the files the PR changes. Result: `Yes` (E8 may al
 
 ## Evidence
 
-Evidence commit: pending
+Evidence commit: a4f4aa0
 
 Process rule D-91 (not checked by the script): the evidence commit is the last commit of the PR
 that touches files other than this document. The final commit touches only this document (status
@@ -132,10 +132,10 @@ the final head and its output goes in the PR description.
 
 | AC | Result | Evidence |
 |---|---|---|
-| AC-210 | Not run | Filled at build |
-| AC-211 | Not run | Filled at build |
-| AC-212 | Not run | Filled at build |
-| AC-213 | Not run | Filled at build |
+| AC-210 | Pass | `.venv/bin/pytest -q tests/test_spark_marker.py`: `2 passed in 0.93s`. Full run `pytest -q -rs --durations=0` on a4f4aa0 (2026-12-01): `test_ac73_client_limits_are_accepted_by_the_sdk_config` is not among the listed durations, only in `(2519 durations < 0.005s hidden ...)`, so under 0.005 s (69.98 s before). `git diff --stat origin/main...HEAD -- tests/test_pipeline_guard.py`: empty; INGESTION_GUARD AC-92 passes in the same run |
+| AC-211 | Pass | Same `tests/test_spark_marker.py` run: `test_ac211_hook_marks_tests_that_use_the_spark_fixture` passed; `pyproject.toml` registers `spark: uses the local Spark session (added by tests/conftest.py); runs by default and in CI` |
+| AC-212 | Pass | `pytest --collect-only -q`: default `923/1015 tests collected (92 deselected)`; `-m "spark and not integration and not local_data"`: `130/1015`; `-m "not spark and not integration and not local_data"`: `793/1015`. Node ids compared with `sort`/`comm`: overlap 0, union equals the default selection. A collection plugin comparing `"spark" in item.fixturenames` with the `spark` marker: `MARKCHECK items=923 spark_marked=130 mismatches=0` |
+| AC-213 | Pass | Full `pytest -q -rs --durations=0`: `921 passed, 1 skipped, 92 deselected, 1 xfailed, 9 warnings in 397.22s` (the 919 earlier tests plus the 2 new ones); skip: `tests/test_check_specs.py:647: no document of features/ or reports/ is in its phase's final status`. An earlier full run the same day on the same commit (`--durations=30`): same counts in 316.80 s (I-02). Fast command with `--durations=5`: `791 passed, 1 skipped, 222 deselected, 1 xfailed, 6 warnings in 31.16s`, no Spark test selected (slowest: `test_ac160_every_ac66_selector_selects_exactly_one_test` 11.97 s). `ruff check . && ruff format --check .`: `All checks passed!`, `137 files already formatted`. `check_specs.py`: `80 document(s) checked, 0 error(s), 10 warning(s)`. `tests/test_pipeline_guard.py` diff: empty |
 
 ---
 
@@ -144,6 +144,7 @@ the final head and its output goes in the PR description.
 | ID | Issue | Severity | Follow-up |
 |---|---|---|---|
 | I-01 | The patch uses a private SDK method (`Config._resolve_host_metadata`). An SDK upgrade that renames it makes every unit test fail at setup with `AttributeError`, which is the intended loud failure; `tests/support/spark_marker.py` then needs the new name | Low | Accepted: `raising=True` makes the break visible; no action planned |
+| I-02 | Full-run wall time is not a stable measure on the development machine (4 cores): two full runs on a4f4aa0 the same day took 316.80 s and 397.22 s, the Spark tests alone varying up to about 2x (`test_ac12_wired_pipeline_matches_harness_and_totals_come_from_published_table` 11.25 s and 21.99 s). The 70 s saved by AC-210 is real per test but can be hidden by this noise in a single total; the earlier 369.15 s run (2026-11-13) was such a case | Low | Accepted: compare per-test durations, not totals; no action planned |
 
 ---
 
