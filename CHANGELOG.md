@@ -5,6 +5,24 @@ Entries are added by `/ship`.
 
 ## [Unreleased]
 
+### Changed
+
+- Unit tests no longer reach the network through the SDK's host-metadata probe (TEST_SPEEDUP,
+  CHANGE track): an autouse fixture in `tests/conftest.py` replaces
+  `Config._resolve_host_metadata` of `databricks-sdk` with a no-op for every test without the
+  `integration` marker, so `test_ac73_client_limits_are_accepted_by_the_sdk_config` takes under
+  0.005 s instead of about 70 s. Unit test AC-210 in `tests/test_spark_marker.py`.
+- A `spark` marker, added by a collection hook in `tests/conftest.py` to every test that uses the
+  `spark` fixture and registered in `pyproject.toml`, and a fast command in `CLAUDE.md` and
+  `README.md`, `.venv/bin/pytest -m "not spark and not integration and not local_data"`, which
+  skips the 130 Spark tests (791 tests in about 31 s). Unit test AC-211.
+
+### Unchanged
+
+- TEST_SPEEDUP: `addopts`, the default run and CI are unchanged and still run every Spark test.
+  `tests/test_pipeline_guard.py` is not edited (INGESTION_GUARD AC-92). No production file, no
+  file under `tests/integration/` and no gate changed; the package version stays 0.8.0.
+
 ## [0.8.1] - 2026-12-01
 
 ### Fixed
