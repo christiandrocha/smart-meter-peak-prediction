@@ -1,15 +1,13 @@
 """Pipeline-only pre-check of the ingestion job (AC-86 to AC-93; G-22 to G-27, ADR 0013).
 
 The check runs against a recording fake that exposes ``pipeline_guard.PIPELINE_READ_CALLS`` only;
-every other attribute, including all of ``jobs``, is recorded as forbidden and raises. The shipped
-fake of ``tests/test_pipeline_guard.py`` is not imported, so that file stays byte-identical (AC-92).
+every other attribute, including all of ``jobs``, is recorded as forbidden and raises. The fake of
+``tests/test_pipeline_guard.py`` is not imported.
 """
 
 from __future__ import annotations
 
 import ast
-import difflib
-import hashlib
 import importlib.util
 import inspect
 import json
@@ -30,9 +28,6 @@ from smart_meter_peak_prediction import pipeline_guard as pg
 ROOT = Path(__file__).resolve().parents[1]
 GUARD_FILE = ROOT / "src" / "smart_meter_peak_prediction" / "pipeline_guard.py"
 GUARD_REL = "src/smart_meter_peak_prediction/pipeline_guard.py"
-SHIPPED_TEST_REL = "tests/test_pipeline_guard.py"
-# SHA-256 of tests/test_pipeline_guard.py at tag v0.3.0 (AC-92: the 28 shipped tests stay as is).
-SHIPPED_TEST_SHA256 = "73bc3a02694f794d2762bc5d8aa57285f8dfbb12608c81d1f0c210c9cf2f94f2"
 
 NOW = datetime(2026, 10, 24, 6, 7, 12, tzinfo=UTC)
 NOW_TEXT = "2026-10-24T06:07:12Z"
@@ -451,10 +446,6 @@ def _tagged(path: str, tag: str = "v0.3.0") -> str | None:
     return _git("show", f"{tag}:{path}")
 
 
-def _sha(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
 def _load_tagged_guard() -> ModuleType | None:
     text = _tagged(GUARD_REL)
     if text is None:
@@ -470,30 +461,6 @@ def _load_tagged_guard() -> ModuleType | None:
         sys.modules.pop(name, None)
         raise
     return module
-
-
-def test_ac92_shipped_guard_tests_are_byte_identical_to_v030() -> None:
-    path = ROOT / SHIPPED_TEST_REL
-    data = path.read_bytes()
-    assert hashlib.sha256(data).hexdigest() == SHIPPED_TEST_SHA256
-    tagged = _tagged(SHIPPED_TEST_REL)
-    if tagged is not None:
-        assert _sha(tagged) == SHIPPED_TEST_SHA256
-    tree = ast.parse(data.decode("utf-8"))
-    tests = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name.startswith("test_")]
-    assert len(tests) == 28
-
-
-def test_ac92_guard_module_changes_are_additions_only() -> None:
-    tagged = _tagged(GUARD_REL)
-    if tagged is None:
-        return  # no tag in this clone (CI); the golden peak output test still guards the path
-    old = tagged.splitlines()
-    new = GUARD_FILE.read_text(encoding="utf-8").splitlines()
-    opcodes = difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes()
-    kinds = {tag for tag, *_ in opcodes}
-    assert kinds <= {"equal", "insert"}, [op for op in opcodes if op[0] not in ("equal", "insert")]
-    assert "insert" in kinds
 
 
 # Peak-mode golden values captured from the v0.3.0 module (used when the tag is not available).

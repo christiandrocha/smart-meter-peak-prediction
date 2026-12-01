@@ -1,11 +1,13 @@
-"""AC-32: ADR 0001 records an outcome for every environment assumption, and specs are clean."""
+"""AC-32: ADR 0001 records an outcome for every environment assumption.
+
+The spec-gate half of AC-32 is covered by ``tests/test_check_specs.py`` and the pre-commit gate
+(ADR 0015).
+"""
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
-
-import check_specs
 
 ROOT = Path(__file__).resolve().parents[1]
 ADR = ROOT / "docs/adr/0001-runtime-environment-constraints.md"
@@ -31,8 +33,3 @@ def test_ac32_runtime_adr_records_every_spike_outcome():
     assert not pending, f"ADR 0001 still has Pending results for: {pending}"
     for assumption in REQUIRED:
         assert re.match(r"(?i)(pass|fail)", results[assumption]), (assumption, results[assumption])
-
-
-def test_ac32_check_specs_reports_no_errors():
-    report = check_specs.run(ROOT)
-    assert report.errors == []

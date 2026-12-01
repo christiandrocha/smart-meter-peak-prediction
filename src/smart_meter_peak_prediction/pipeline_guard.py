@@ -285,7 +285,9 @@ def check(
     if not (_valid_id(job_text) and _POSITIVE_INT.match(job_text)):
         unreadable.append(Unreadable(job_subject, "ingestion_job_id", "id missing or not resolved"))
     else:
-        job_name = _read_job(client, int(job_text), job_subject, runs, unreadable)
+        job_name = _read_named_job(
+            client, int(job_text), INGESTION_JOB, job_subject, runs, unreadable
+        )
 
     pipeline_name: str | None = None
     pipeline_state: str | None = None
@@ -312,51 +314,6 @@ def check(
         updates=tuple(updates),
         unreadable=tuple(unreadable),
     )
-
-
-def _read_job(
-    client: Any, job_id: int, subject: str, runs: list[ActiveRun], unreadable: list[Unreadable]
-) -> str | None:
-    """G-14 identity and uniqueness, then G-16 active runs. Returns the deployed job name."""
-    try:
-        job = client.jobs.get(job_id=job_id)
-        deployed = getattr(getattr(job, "settings", None), "name", None) or ""
-    except Exception as exc:  # noqa: BLE001 - fail closed on any read error (G-18)
-        unreadable.append(Unreadable(subject, "job", _describe_error(exc)))
-        return None
-    if strip_dev_prefix(deployed) != INGESTION_JOB:
-        unreadable.append(
-            Unreadable(subject, "job", f"the id names another job: {deployed or 'no name'!r}")
-        )
-        return deployed or None
-    try:
-        same_name = [j.job_id for j in islice(client.jobs.list(name=deployed), MAX_JOBS_READ)]
-    except Exception as exc:  # noqa: BLE001
-        unreadable.append(Unreadable(subject, "job name list", _describe_error(exc)))
-        return deployed
-    if len(same_name) != 1:
-        found = ", ".join(str(i) for i in same_name) or "none"
-        unreadable.append(
-            Unreadable(subject, "job name list", f"{deployed!r} is not unique (job ids: {found})")
-        )
-        return deployed
-    try:
-        listed = list(islice(client.jobs.list_runs(job_id=job_id, active_only=True), MAX_RUNS_READ))
-    except Exception as exc:  # noqa: BLE001
-        unreadable.append(Unreadable(subject, "active runs", _describe_error(exc)))
-        return deployed
-    for run in listed:
-        state = _enum_text(getattr(getattr(run, "state", None), "life_cycle_state", None))
-        if state in TERMINAL_RUN_STATES:
-            continue  # listed, but already over (list race)
-        runs.append(
-            ActiveRun(
-                run_id=run.run_id,
-                state=state or "UNKNOWN",
-                started=utc_text(getattr(run, "start_time", None)),
-            )
-        )
-    return deployed
 
 
 def _read_pipeline(
@@ -758,10 +715,10 @@ def _read_named_job(
     runs: list[ActiveRun],
     unreadable: list[Unreadable],
 ) -> str | None:
-    """``_read_job`` with the expected base name as a parameter (G-14, G-16).
+    """G-14 identity and uniqueness, then G-16 active runs. Returns the deployed job name.
 
-    The body equals ``_read_job`` with ``INGESTION_JOB`` replaced by ``name``; a unit test
-    proves both give the same result (RESET_GUARD DA-61).
+    Shared by the peak mode (``name`` is ``INGESTION_JOB``) and the job-only mode (ADR 0015
+    replaced the former ``_read_job`` copy with this function).
     """
     try:
         job = client.jobs.get(job_id=job_id)
