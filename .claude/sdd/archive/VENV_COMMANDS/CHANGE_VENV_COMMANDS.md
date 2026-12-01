@@ -145,7 +145,7 @@ the final head and its output goes in the PR description.
 
 | ID | Issue | Severity | Follow-up |
 |---|---|---|---|
-| I-01 | Bare commands this track cannot change: `scripts/check_specs.py` (usage line 37 and the `pip install pyyaml` hint, E5), `.claude/sdd/templates/BUILD_REPORT_TEMPLATE.md` (spec check row) and `CHANGE_TEMPLATE.md` (D-91 paragraph, E5), `src/smart_meter_peak_prediction/producer.py` (usage docstring, E1), `tests/integration/conftest.py` (sample hint, E6) | Low | Open: needs the full cycle (E1, E5, E6), not scheduled |
+| I-01 | Bare commands this track cannot change: `scripts/check_specs.py` (usage line 37 and the `pip install pyyaml` hint, E5), `.claude/sdd/templates/BUILD_REPORT_TEMPLATE.md` (spec check row) and `CHANGE_TEMPLATE.md` (D-91 paragraph, E5), `src/smart_meter_peak_prediction/producer.py` (usage docstring, E1), `tests/integration/conftest.py` (sample hint, E6) | Low | Moved to `BACKLOG.md` 2026-12-01 (ADR 0015); was: Open: needs the full cycle (E1, E5, E6), not scheduled |
 
 ---
 

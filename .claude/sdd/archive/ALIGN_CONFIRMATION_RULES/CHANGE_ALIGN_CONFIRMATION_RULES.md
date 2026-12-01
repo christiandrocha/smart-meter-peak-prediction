@@ -224,8 +224,8 @@ runs again on the final head and its output goes in the PR description.
 
 | ID | Issue | Severity | Follow-up |
 |---|---|---|---|
-| I-01 | The R1 conditions (branch of the current task, ruleset read before each use) are a process rule; nothing checks them | Low | Open: same class as SMALL_CHANGE_TRACK F-01 (history checks) |
-| I-02 | The R1 rule names ruleset id 26640008; if the ruleset is recreated with a new id, the read fails and the exception does not apply until the rule is updated | Low | Open: the failure mode is safe (ask) |
+| I-01 | The R1 conditions (branch of the current task, ruleset read before each use) are a process rule; nothing checks them | Low | Moved to `BACKLOG.md` 2026-12-01 (ADR 0015); was: Open: same class as SMALL_CHANGE_TRACK F-01 (history checks) |
+| I-02 | The R1 rule names ruleset id 26640008; if the ruleset is recreated with a new id, the read fails and the exception does not apply until the rule is updated | Low | Moved to `BACKLOG.md` 2026-12-01 (ADR 0015); was: Open: the failure mode is safe (ask) |
 
 ---
 

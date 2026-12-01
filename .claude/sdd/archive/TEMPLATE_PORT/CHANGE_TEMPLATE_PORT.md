@@ -173,8 +173,8 @@ stays visible without blocking the change. `Deferred` without a reason is an err
 
 | ID | Issue | Severity | Follow-up |
 |---|---|---|---|
-| I-01 | The template's `tests/test_check_specs.py` keeps this project's AC numbers in test names and comments (AC-107 to AC-131); they mean nothing in a new project. Kept so that the file stays byte-identical and the next resync is a plain copy | Low | Open |
-| I-02 | Nothing keeps the template in step: the next process change here drifts again until someone ports it | Low | Open |
+| I-01 | The template's `tests/test_check_specs.py` keeps this project's AC numbers in test names and comments (AC-107 to AC-131); they mean nothing in a new project. Kept so that the file stays byte-identical and the next resync is a plain copy | Low | Moved to `BACKLOG.md` 2026-12-01 (ADR 0015); was: Open |
+| I-02 | Nothing keeps the template in step: the next process change here drifts again until someone ports it | Low | Moved to `BACKLOG.md` 2026-12-01 (ADR 0015); was: Open |
 | I-03 | The template's `check-yaml` exclude of `modules/` was a defect on the template's `master` (placeholders in module YAML), found by AC-150 and fixed in d520e24; generated projects do not have `modules/` | Low | Closed in d520e24 |
 
 ---
